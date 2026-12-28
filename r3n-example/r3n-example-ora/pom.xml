@@ -4,7 +4,7 @@
     <parent>
         <artifactId>r3n-example</artifactId>
         <groupId>sk.r3n</groupId>
-        <version>7.0.2</version>
+        <version>8.0.0</version>
         <relativePath>../pom.xml</relativePath>
     </parent>
     <artifactId>r3n-example-ora</artifactId>
@@ -20,11 +20,11 @@
         </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-web</artifactId>
+            <artifactId>spring-boot-starter-webmvc</artifactId>
         </dependency>
         <dependency>
-            <groupId>org.liquibase</groupId>
-            <artifactId>liquibase-core</artifactId>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-liquibase</artifactId>
         </dependency>
 
         <dependency>
@@ -44,18 +44,23 @@
             <scope>test</scope>
         </dependency>
         <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-webmvc-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
             <groupId>org.assertj</groupId>
             <artifactId>assertj-core</artifactId>
             <scope>test</scope>
         </dependency>
         <dependency>
             <groupId>org.testcontainers</groupId>
-            <artifactId>oracle-xe</artifactId>
+            <artifactId>testcontainers-oracle-xe</artifactId>
             <scope>test</scope>
         </dependency>
         <dependency>
             <groupId>org.testcontainers</groupId>
-            <artifactId>junit-jupiter</artifactId>
+            <artifactId>testcontainers-junit-jupiter</artifactId>
             <scope>test</scope>
         </dependency>
     </dependencies>
@@ -77,7 +82,7 @@
                     <dependency>
                         <groupId>com.oracle.database.jdbc</groupId>
                         <artifactId>ojdbc11</artifactId>
-                        <version>23.3.0.23.09</version>
+                        <version>23.26.4.0.0</version>
                     </dependency>
                 </dependencies>
             </plugin>

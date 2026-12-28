@@ -1,50 +1,160 @@
 # r3n-api
 
-Simple way to write SQL query in java.
+A simple way to write SQL queries in Java. Queries are built from typed table and column objects and turned into plain
+SQL with parameters, which you run with JDBC or Spring's `JdbcTemplate`. PostgreSQL and Oracle are supported.
 
-If you can't or don't want to use:
+If you can't or don't want to use [JPA](https://github.com/jakartaee/persistence), [jOOQ](https://www.jooq.org/) or
+[Querydsl](https://github.com/querydsl/querydsl), `r3n-sql` is ready for you ;o)
 
-- [JPA](https://github.com/eclipse-ee4j/jpa-api)
-- [JOOQ](https://www.jooq.org/)
-- [query dsl](http://www.querydsl.com/)
-
-is `r3n-sql` ready for you ;o)
+- [r3n-sql](./r3n-sql), the library for writing SQL queries
+- [r3n-maven-plugin](./r3n-maven-plugin/README.md), generates table, column, sequence and DTO classes from your database
+- [r3n-example](./r3n-example/README.md), Spring Boot applications for PostgreSQL and Oracle
 
 ## foreword
 
-It was sometime in the summer of 2012 when I met a somebody who wanted to create a program his nickname was r3ner. I
-didn't know where to start but because I am Java Developer, I programmed it all in Java. Set of libraries used with this
-program was designed. Originally also contained Swing components
-([tag 1.0.0](https://github.com/janobono/r3n-api/tree/1.0.0/r3n/r3n-ui)), over time, it transformed into the form in
-which it is currently. Some things are historical, but I don't want to delete them. Use freely, copy redistribute or
-whatever you need license is just formal.
-
-## project structure
-
-### r3n-sql
-
-Final library to write SQL queries in java.
-
-### r3n-maven-plugin
-
-Maven plugin to generate meta object useful in query creation process. [Look here...](./r3n-maven-plugin/README.md)
-
-### r3n-example
-
-[Example project](./r3n-example/README.md)
+In the summer of 2012 I met somebody nicknamed r3ner, who wanted to create a program. I didn't know where to start, but
+because I am a Java developer, I wrote it all in Java, and this set of libraries was designed along the way. Originally
+it also contained Swing components ([tag 1.0.0](https://github.com/janobono/r3n-api/tree/1.0.0/r3n/r3n-ui)); over time
+it evolved into its current form. Some things are historical, but I don't want to delete them. Use it freely, copy it,
+redistribute it or do whatever you need, the license is just a formality.
 
 ## build
 
-- [JDK 17](https://adoptium.net/)
-- [Maven](https://maven.apache.org/download.cgi)
-- [Docker](https://www.docker.com/products/container-runtime)
+You need:
 
-with tests:
-```
+- [JDK 25](https://adoptium.net/)
+- [Maven](https://maven.apache.org/download.cgi)
+- [Docker](https://www.docker.com/products/container-runtime), only for the integration tests
+
+```bash
 mvn clean install
 ```
 
-Oracle DB image is massive so maybe without tests:
+The integration tests start PostgreSQL and Oracle in containers. The Oracle image is massive, so you may want to skip
+them:
+
+```bash
+mvn clean install -DskipITs
 ```
-mvn clean install -DskipTests
+
+## install
+
+The artifacts are not published to Maven Central. [Build](#build) the project first, which installs them into your local
+Maven repository, then add the dependency:
+
+```xml
+
+<dependency>
+    <groupId>sk.r3n</groupId>
+    <artifactId>r3n-sql</artifactId>
+    <version>8.0.0</version>
+</dependency>
 ```
+
+`r3n-sql` logs with [SLF4J](https://www.slf4j.org/) and expects `slf4j-api` to be provided by your application. Spring
+Boot already contains it.
+
+## usage
+
+Choose the builder for your database:
+
+| Database   | Builder                         |
+|:-----------|:--------------------------------|
+| PostgreSQL | `sk.r3n.jdbc.PostgreSqlBuilder` |
+| Oracle     | `sk.r3n.jdbc.OraSqlBuilder`     |
+
+Describe your tables and columns, or let the [r3n-maven-plugin](./r3n-maven-plugin/README.md) generate them:
+
+```java
+final SqlBuilder sqlBuilder = new PostgreSqlBuilder();
+
+final Table hotel = new Table("hotel", "t1");
+final Column id = Column.column("id", DataType.LONG, hotel);
+final Column name = Column.column("name", DataType.STRING, hotel);
+```
+
+Then write a query and build it:
+
+```java
+final Sql sql = sqlBuilder.select(Query
+        .SELECT(id, name).page(0, 10)
+        .FROM(hotel)
+        .WHERE(name, Condition.LIKE, "Grand%")
+        .ORDER_BY(name, Order.ASC)
+);
+```
+
+`sql.toSql()` returns the SQL text and `sql.getParamsObjects()` its parameters, here `Grand%`, `10` and `0`:
+
+```sql
+select *
+from (select t1.id as col0, t1.name as col1 from hotel t1 where (t1.name like ?) order by t1.name ASC) as paginated_result
+limit ? offset ?
+```
+
+Run it with plain JDBC:
+
+```java
+try (final PreparedStatement statement = connection.prepareStatement(sql.toSql())) {
+    sqlBuilder.setParams(statement, sql.getParams().toArray(new SqlParam[0]));
+    try (final ResultSet resultSet = statement.executeQuery()) {
+        while (resultSet.next()) {
+            final Object[] row = sqlBuilder.getRow(resultSet, DataType.LONG, DataType.STRING);
+        }
+    }
+}
+```
+
+or with `JdbcTemplate`, as the
+[PostgreSQL](./r3n-example/r3n-example-postgres/src/main/java/sk/r3n/example/dal/repository/HotelRepository.java) and
+[Oracle](./r3n-example/r3n-example-ora/src/main/java/sk/r3n/example/dal/repository/HotelRepository.java) examples do.
+
+Inserts, updates and deletes work the same way:
+
+```java
+final Sql insert = sqlBuilder.insert(Query
+        .INSERT()
+        .INTO(hotel, id, name)
+        .VALUES(new Sequence("sq_hotel"), "Grand Hotel")
+        .RETURNING(id)
+);
+
+final Sql update = sqlBuilder.update(Query
+        .UPDATE(hotel)
+        .SET(name, "New name")
+        .WHERE(id, Condition.EQUALS, 1L)
+);
+
+final Sql delete = sqlBuilder.delete(Query
+        .DELETE()
+        .FROM(hotel)
+        .WHERE(id, Condition.EQUALS, 1L)
+);
+```
+
+With PostgreSQL, `RETURNING` gives you the value in a result set. With Oracle, it is an output parameter placed after
+all the others, so you need a `CallableStatement`; see the Oracle example.
+
+**An update or delete without `WHERE` changes every row in the table.**
+
+## data types
+
+| DataType    | Java type                 |
+|:------------|:--------------------------|
+| BOOLEAN     | `Boolean`                 |
+| STRING      | `String`                  |
+| SHORT       | `Short`                   |
+| INTEGER     | `Integer`                 |
+| LONG        | `Long`                    |
+| BIG_DECIMAL | `java.math.BigDecimal`    |
+| DATE        | `java.time.LocalDate`     |
+| TIME        | `java.time.LocalTime`     |
+| TIME_STAMP  | `java.time.LocalDateTime` |
+| BLOB        | `byte[]`                  |
+
+The plugin generates `java.io.File` for BLOB columns by default, which `SqlBuilder` can't read or write. Set its
+`blobFile` parameter to `false` to get `byte[]`.
+
+## license
+
+[Apache License 2.0](./LICENSE)

@@ -22,7 +22,8 @@ spring:
     username: ${EXAMPLE_DB_USER:app}
     password: ${EXAMPLE_DB_PASS:app}
   # ===============================
-  # = FLYWAY
+  # = LIQUIBASE
   # ===============================
-  flyway:
-    fail-on-missing-locations: true
+  liquibase:
+    enabled: true
+    change-log: classpath:/db/changelog/db.changelog-master.sql

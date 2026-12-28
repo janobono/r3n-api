@@ -1,13 +1,12 @@
 package sk.r3n.example.api.controller;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import org.flywaydb.core.Flyway;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
@@ -22,7 +21,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
-import org.testcontainers.containers.PostgreSQLContainer;
+import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import sk.r3n.example.api.service.so.HotelInputSO;
@@ -35,15 +34,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @Testcontainers
 @AutoConfigureMockMvc
-@SpringBootTest(
-        properties = {
-                "spring.flyway.clean-disabled=false"
-        }
-)
+@SpringBootTest
 public class HotelControllerIT {
 
     @Container
-    public static PostgreSQLContainer<?> postgresDB = new PostgreSQLContainer<>
+    public static PostgreSQLContainer postgresDB = new PostgreSQLContainer
             ("postgres:alpine")
             .withDatabaseName("app")
             .withUsername("app")
@@ -58,9 +53,6 @@ public class HotelControllerIT {
     public MockMvc mvc;
 
     @Autowired
-    public Flyway flyway;
-
-    @Autowired
     public WebApplicationContext webApplicationContext;
 
     @Autowired
@@ -68,8 +60,6 @@ public class HotelControllerIT {
 
     @BeforeEach
     public void setUp() {
-        flyway.clean();
-        flyway.migrate();
         mvc = MockMvcBuilders.webAppContextSetup(webApplicationContext).build();
     }
 
@@ -167,7 +157,7 @@ public class HotelControllerIT {
         return mapPagedResponse(mvcResult.getResponse().getContentAsString(), HotelSO.class);
     }
 
-    private String mapToJson(final Object obj) throws JsonProcessingException {
+    private String mapToJson(final Object obj) throws JacksonException {
         return objectMapper.writeValueAsString(obj);
     }
 
@@ -194,7 +184,7 @@ public class HotelControllerIT {
     private <T> List<T> getListFromNode(final JsonNode node, final Class<T> clazz) throws IOException {
         final List<T> content = new LinkedList<>();
         for (final JsonNode val : node) {
-            content.add(objectMapper.readValue(val.traverse(), clazz));
+            content.add(objectMapper.treeToValue(val, clazz));
         }
         return content;
     }

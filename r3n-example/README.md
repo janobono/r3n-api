@@ -1,10 +1,9 @@
 # r3n-example
 
 - [springboot + liquibase + r3n + oracle](./r3n-example-ora/README.md)
-- [springboot + flyway + r3n + postgreSQL](./r3n-example-postgres/README.md)
+- [springboot + liquibase + r3n + postgreSQL](./r3n-example-postgres/README.md)
 
-[Flyway](https://flywaydb.org/) doesn't support oracle in community edition so for oracle example
-[Liquibase](https://www.liquibase.org/) was used.
+[Liquibase](https://www.liquibase.org/) is used for database migrations in both examples.
 
 ## environment variables
 

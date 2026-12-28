@@ -4,17 +4,17 @@
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>3.2.6</version>
+        <version>4.2.1</version>
         <relativePath/> <!-- lookup parent from repository -->
     </parent>
     <groupId>sk.r3n</groupId>
     <artifactId>r3n-example</artifactId>
-    <version>7.0.2</version>
+    <version>8.0.0</version>
     <packaging>pom</packaging>
 
     <properties>
-        <java.version>21</java.version>
-        <sk.r3n.version>7.0.2</sk.r3n.version>
+        <java.version>25</java.version>
+        <sk.r3n.version>8.0.0</sk.r3n.version>
     </properties>
 
     <dependencyManagement>
@@ -28,7 +28,7 @@
             <dependency>
                 <groupId>com.oracle.database.jdbc</groupId>
                 <artifactId>ojdbc11</artifactId>
-                <version>23.3.0.23.09</version>
+                <version>23.26.4.0.0</version>
             </dependency>
         </dependencies>
     </dependencyManagement>

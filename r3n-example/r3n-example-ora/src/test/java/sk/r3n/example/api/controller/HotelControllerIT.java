@@ -1,13 +1,13 @@
 package sk.r3n.example.api.controller;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
@@ -161,7 +161,7 @@ public class HotelControllerIT {
         return mapPagedResponse(mvcResult.getResponse().getContentAsString(), HotelSO.class);
     }
 
-    private String mapToJson(final Object obj) throws JsonProcessingException {
+    private String mapToJson(final Object obj) throws JacksonException {
         return objectMapper.writeValueAsString(obj);
     }
 
@@ -188,7 +188,7 @@ public class HotelControllerIT {
     private <T> List<T> getListFromNode(final JsonNode node, final Class<T> clazz) throws IOException {
         final List<T> content = new LinkedList<>();
         for (final JsonNode val : node) {
-            content.add(objectMapper.readValue(val.traverse(), clazz));
+            content.add(objectMapper.treeToValue(val, clazz));
         }
         return content;
     }

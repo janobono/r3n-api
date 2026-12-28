@@ -7,7 +7,7 @@
 <plugin>
     <groupId>sk.r3n</groupId>
     <artifactId>r3n-maven-plugin</artifactId>
-    <version>6.0.1</version>
+    <version>8.0.0</version>
     <configuration>
         <overwrite>OVERWRITE</overwrite>
         <targetPackage>TARGET_PACKAGE</targetPackage>
@@ -40,7 +40,7 @@
 <dependency>
     <groupId>org.postgresql</groupId>
     <artifactId>postgresql</artifactId>
-    <version>42.3.6</version>
+    <version>42.7.15</version>
 </dependency>
 ```
 
@@ -51,7 +51,7 @@
 <dependency>
     <groupId>com.oracle.database.jdbc</groupId>
     <artifactId>ojdbc11</artifactId>
-    <version>21.5.0.0</version>
+    <version>23.26.4.0.0</version>
 </dependency>
 ```
 
