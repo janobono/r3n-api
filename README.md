@@ -47,7 +47,7 @@ Maven repository, then add the dependency:
 <dependency>
     <groupId>sk.r3n</groupId>
     <artifactId>r3n-sql</artifactId>
-    <version>8.0.0</version>
+    <version>8.0.1</version>
 </dependency>
 ```
 

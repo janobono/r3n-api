@@ -9,12 +9,12 @@
     </parent>
     <groupId>sk.r3n</groupId>
     <artifactId>r3n-example</artifactId>
-    <version>8.0.0</version>
+    <version>8.0.1</version>
     <packaging>pom</packaging>
 
     <properties>
         <java.version>25</java.version>
-        <sk.r3n.version>8.0.0</sk.r3n.version>
+        <sk.r3n.version>8.0.1</sk.r3n.version>
     </properties>
 
     <dependencyManagement>
