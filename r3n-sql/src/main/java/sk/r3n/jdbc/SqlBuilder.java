@@ -18,11 +18,12 @@ import sk.r3n.sql.impl.ColumnSelect;
 
 import java.sql.Date;
 import java.sql.*;
-import java.text.MessageFormat;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.*;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Sql builder base class.
@@ -33,6 +34,8 @@ import java.util.*;
 public abstract class SqlBuilder {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(SqlBuilder.class);
+
+    private static final Pattern PLACEHOLDER = Pattern.compile("\\{(\\d+)}");
 
     /**
      * Transforms definition to representation.
@@ -240,15 +243,11 @@ public abstract class SqlBuilder {
         } else {
             if (column instanceof final ColumnFunction columnFunction) {
                 if (columnFunction.members() != null) {
-                    final List<String> membersList = new LinkedList<>();
-                    for (final Column member : columnFunction.members()) {
-                        final Sql memberSql = columnSQL(onlyName, member, indexMap);
-                        membersList.add(memberSql.toSql());
-                        memberSql.getParams().forEach((param) -> {
-                            sql.addParam(param.dataType(), param.value());
-                        });
+                    final Sql[] members = new Sql[columnFunction.members().length];
+                    for (int index = 0; index < members.length; index++) {
+                        members[index] = columnSQL(onlyName, columnFunction.members()[index], indexMap);
                     }
-                    sql.append(MessageFormat.format(columnFunction.function(), membersList.toArray(new Object[0])));
+                    sql.append(templateSQL(columnFunction.function(), members));
                 } else {
                     sql.append(columnFunction.function());
                 }
@@ -262,6 +261,32 @@ public abstract class SqlBuilder {
                 sql.append(columnBase.name());
             }
         }
+        return sql;
+    }
+
+    /**
+     * Replaces placeholders {0}, {1}, ... with sql fragments. Everything else, quotes included, stays as it is.
+     * Parameters are added in the order in which the fragments are used.
+     *
+     * @param template  Template with placeholders.
+     * @param fragments Sql fragments.
+     * @return Sql representation.
+     */
+    protected Sql templateSQL(final String template, final Sql... fragments) {
+        final Sql sql = new Sql();
+        final Matcher matcher = PLACEHOLDER.matcher(template);
+        int position = 0;
+        while (matcher.find()) {
+            sql.append(template.substring(position, matcher.start()));
+            final int index = Integer.parseInt(matcher.group(1));
+            if (index < fragments.length) {
+                sql.append(fragments[index]);
+            } else {
+                sql.append(matcher.group());
+            }
+            position = matcher.end();
+        }
+        sql.append(template.substring(position));
         return sql;
     }
 
@@ -404,11 +429,14 @@ public abstract class SqlBuilder {
                     sql.append(columnSQL(onlyName, criterion.getColumn(), indexMap)).append(" ").append(criterion.getCondition().condition()).append(" ");
                     sql.append(columnSQL(onlyName, valueColumn, indexMap));
                 } else {
-                    sql.append(MessageFormat.format(criterion.getRepresentation(),
-                            columnSQL(onlyName, criterion.getColumn(), indexMap), criterion.getCondition().condition(), columnSQL(onlyName, valueColumn, indexMap)));
+                    sql.append(templateSQL(criterion.getRepresentation(),
+                            columnSQL(onlyName, criterion.getColumn(), indexMap),
+                            new Sql().append(criterion.getCondition().condition()),
+                            columnSQL(onlyName, valueColumn, indexMap)));
                 }
             } else {
                 if (criterion.getRepresentation() == null) {
+                    checkValue(criterion);
                     sql.append(columnSQL(onlyName, criterion.getColumn(), indexMap)).append(" ").append(criterion.getCondition().condition()).append(" ");
                     if (criterion.getValue() != null) {
                         if (criterion.getValue() instanceof Collection<?> || criterion.getValue() instanceof Object[]) {
@@ -434,16 +462,39 @@ public abstract class SqlBuilder {
                         }
                     }
                 } else {
+                    final Sql column = columnSQL(onlyName, criterion.getColumn(), indexMap);
+                    final Sql condition = new Sql().append(criterion.getCondition().condition());
                     if (criterion.getValue() != null) {
-                        sql.addParam(criterion.getColumn().dataType(), criterion.getValue());
-                        sql.append(MessageFormat.format(criterion.getRepresentation(), columnSQL(onlyName, criterion.getColumn(), indexMap), criterion.getCondition().condition(), "?"));
+                        final Sql value = new Sql().addParam(criterion.getColumn().dataType(), criterion.getValue()).append("?");
+                        sql.append(templateSQL(criterion.getRepresentation(), column, condition, value));
                     } else {
-                        sql.append(MessageFormat.format(criterion.getRepresentation(), columnSQL(onlyName, criterion.getColumn(), indexMap), criterion.getCondition().condition()));
+                        sql.append(templateSQL(criterion.getRepresentation(), column, condition));
                     }
                 }
             }
         }
         return sql;
+    }
+
+    private boolean isEmptyList(final Criterion criterion) {
+        if (criterion.getCondition() != Condition.IN && criterion.getCondition() != Condition.NOT_IN) {
+            return false;
+        }
+        return criterion.getValue() instanceof final Collection<?> collection && collection.isEmpty()
+                || criterion.getValue() instanceof final Object[] array && array.length == 0;
+    }
+
+    private void checkValue(final Criterion criterion) {
+        if (criterion.getValue() == null
+                && criterion.getCondition() != Condition.IS_NULL
+                && criterion.getCondition() != Condition.IS_NOT_NULL) {
+            throw new IllegalArgumentException("Condition " + criterion.getCondition() + " on column "
+                    + criterion.getColumn().columnId() + " needs a value, use IS_NULL or IS_NOT_NULL to compare with null");
+        }
+        if (isEmptyList(criterion)) {
+            throw new IllegalArgumentException("Condition " + criterion.getCondition() + " on column "
+                    + criterion.getColumn().columnId() + " needs at least one value, the list is empty");
+        }
     }
 
     public Object[] getRow(final ResultSet resultSet, final DataType... dataTypes) throws SQLException {

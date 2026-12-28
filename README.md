@@ -30,8 +30,8 @@ You need:
 mvn clean install
 ```
 
-The integration tests start PostgreSQL and Oracle in containers. The Oracle image is massive, so you may want to skip
-them:
+This also runs the unit tests, which need no database. The integration tests start PostgreSQL and Oracle in containers.
+The Oracle image is massive, so you may want to skip them:
 
 ```bash
 mvn clean install -DskipITs
@@ -136,6 +136,21 @@ With PostgreSQL, `RETURNING` gives you the value in a result set. With Oracle, i
 all the others, so you need a `CallableStatement`; see the Oracle example.
 
 **An update or delete without `WHERE` changes every row in the table.**
+
+Some details about conditions:
+
+- comparing with `null` throws an `IllegalArgumentException`, use `Condition.IS_NULL` or `Condition.IS_NOT_NULL` instead
+- `Condition.IN` and `Condition.NOT_IN` with an empty list throw it too, so check the list before you build the query
+
+SQL functions are written as templates, where `{0}`, `{1}` and so on are replaced with the given columns:
+
+```java
+final Column note = Column.column("note", DataType.STRING, hotel);
+final Column noteOrName = Column.column("note_or_name", DataType.STRING, "coalesce({0}, {1}, 'none')", note, name);
+```
+
+Table names, column names, templates and `Condition.DIRECT` go into the SQL as they are, so never build them from user
+input.
 
 ## data types
 
